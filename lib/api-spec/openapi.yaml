@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: orchestration
+    description: Cloud orchestration workflow operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /orchestrate:
+    post:
+      operationId: runOrchestration
+      tags: [orchestration]
+      summary: Run a cross-cloud orchestration workflow
+      description: Runs a task through AWS, Azure, and GCP with retry logic and failover
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrchestrationRequest"
+      responses:
+        "200":
+          description: Orchestration result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrchestrationResult"
+  /orchestrate/history:
+    get:
+      operationId: getOrchestrationHistory
+      tags: [orchestration]
+      summary: Get orchestration run history
+      description: Returns recent orchestration runs and their results
+      responses:
+        "200":
+          description: List of recent runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrchestrationRecord"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +69,77 @@ components:
           type: string
       required:
         - status
-
+    OrchestrationRequest:
+      type: object
+      properties:
+        taskName:
+          type: string
+          description: Name of the task to execute
+      required:
+        - taskName
+    LogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        level:
+          type: string
+          enum: [info, success, error, warn]
+        message:
+          type: string
+        cloud:
+          type: string
+          nullable: true
+      required:
+        - timestamp
+        - level
+        - message
+    OrchestrationResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        taskName:
+          type: string
+        completedBy:
+          type: string
+          nullable: true
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogEntry"
+        totalAttempts:
+          type: integer
+        durationMs:
+          type: integer
+      required:
+        - success
+        - taskName
+        - logs
+        - totalAttempts
+        - durationMs
+    OrchestrationRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        taskName:
+          type: string
+        success:
+          type: boolean
+        completedBy:
+          type: string
+          nullable: true
+        totalAttempts:
+          type: integer
+        durationMs:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - taskName
+        - success
+        - totalAttempts
+        - durationMs
+        - createdAt

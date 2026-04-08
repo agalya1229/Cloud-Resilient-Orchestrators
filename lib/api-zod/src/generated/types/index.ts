@@ -7,3 +7,8 @@
  */
 
 export * from "./healthStatus";
+export * from "./logEntry";
+export * from "./logEntryLevel";
+export * from "./orchestrationRecord";
+export * from "./orchestrationRequest";
+export * from "./orchestrationResult";

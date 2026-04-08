@@ -15,6 +15,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS v4
 
 ## Key Commands
 
@@ -25,3 +26,28 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Cross-Cloud Serverless Orchestrator
+
+A web app that simulates a Cross-Cloud Serverless Orchestration system for resilient workflows.
+
+### Features
+- Three cloud service simulations: AWS, Azure, GCP
+- Each service randomly succeeds or fails with status logging
+- Orchestrator tries AWS first, then falls back to Azure, then GCP
+- Retry logic: 2 retries per cloud before failover
+- Terminal-style log viewer showing step-by-step execution
+- Orchestration history stored in PostgreSQL
+- Dark mode, mission-control aesthetic
+
+### Artifacts
+- `artifacts/cloud-orchestrator` — React + Vite frontend (served at `/`)
+- `artifacts/api-server` — Express backend (served at `/api`)
+
+### API Endpoints
+- `POST /api/orchestrate` — Run a task through the cloud orchestration pipeline
+- `GET /api/orchestrate/history` — Get recent orchestration runs
+- `GET /api/healthz` — Health check
+
+### Database Schema
+- `orchestration_runs` table — stores task name, success flag, which cloud completed it, attempt count, duration, and full log JSON

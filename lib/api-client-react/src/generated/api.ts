@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  HealthStatus,
+  OrchestrationRecord,
+  OrchestrationRequest,
+  OrchestrationResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +100,170 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Runs a task through AWS, Azure, and GCP with retry logic and failover
+ * @summary Run a cross-cloud orchestration workflow
+ */
+export const getRunOrchestrationUrl = () => {
+  return `/api/orchestrate`;
+};
+
+export const runOrchestration = async (
+  orchestrationRequest: OrchestrationRequest,
+  options?: RequestInit,
+): Promise<OrchestrationResult> => {
+  return customFetch<OrchestrationResult>(getRunOrchestrationUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(orchestrationRequest),
+  });
+};
+
+export const getRunOrchestrationMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runOrchestration>>,
+    TError,
+    { data: BodyType<OrchestrationRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runOrchestration>>,
+  TError,
+  { data: BodyType<OrchestrationRequest> },
+  TContext
+> => {
+  const mutationKey = ["runOrchestration"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runOrchestration>>,
+    { data: BodyType<OrchestrationRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return runOrchestration(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RunOrchestrationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runOrchestration>>
+>;
+export type RunOrchestrationMutationBody = BodyType<OrchestrationRequest>;
+export type RunOrchestrationMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Run a cross-cloud orchestration workflow
+ */
+export const useRunOrchestration = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runOrchestration>>,
+    TError,
+    { data: BodyType<OrchestrationRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof runOrchestration>>,
+  TError,
+  { data: BodyType<OrchestrationRequest> },
+  TContext
+> => {
+  return useMutation(getRunOrchestrationMutationOptions(options));
+};
+
+/**
+ * Returns recent orchestration runs and their results
+ * @summary Get orchestration run history
+ */
+export const getGetOrchestrationHistoryUrl = () => {
+  return `/api/orchestrate/history`;
+};
+
+export const getOrchestrationHistory = async (
+  options?: RequestInit,
+): Promise<OrchestrationRecord[]> => {
+  return customFetch<OrchestrationRecord[]>(getGetOrchestrationHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOrchestrationHistoryQueryKey = () => {
+  return [`/api/orchestrate/history`] as const;
+};
+
+export const getGetOrchestrationHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOrchestrationHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getOrchestrationHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetOrchestrationHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getOrchestrationHistory>>
+  > = ({ signal }) => getOrchestrationHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOrchestrationHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetOrchestrationHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOrchestrationHistory>>
+>;
+export type GetOrchestrationHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get orchestration run history
+ */
+
+export function useGetOrchestrationHistory<
+  TData = Awaited<ReturnType<typeof getOrchestrationHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getOrchestrationHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOrchestrationHistoryQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

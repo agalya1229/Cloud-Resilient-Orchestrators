@@ -8,3 +8,43 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface OrchestrationRequest {
+  /** Name of the task to execute */
+  taskName: string;
+}
+
+export type LogEntryLevel = (typeof LogEntryLevel)[keyof typeof LogEntryLevel];
+
+export const LogEntryLevel = {
+  info: "info",
+  success: "success",
+  error: "error",
+  warn: "warn",
+} as const;
+
+export interface LogEntry {
+  timestamp: string;
+  level: LogEntryLevel;
+  message: string;
+  cloud?: string | null;
+}
+
+export interface OrchestrationResult {
+  success: boolean;
+  taskName: string;
+  completedBy?: string | null;
+  logs: LogEntry[];
+  totalAttempts: number;
+  durationMs: number;
+}
+
+export interface OrchestrationRecord {
+  id: number;
+  taskName: string;
+  success: boolean;
+  completedBy?: string | null;
+  totalAttempts: number;
+  durationMs: number;
+  createdAt: string;
+}

@@ -14,3 +14,44 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Runs a task through AWS, Azure, and GCP with retry logic and failover
+ * @summary Run a cross-cloud orchestration workflow
+ */
+export const RunOrchestrationBody = zod.object({
+  taskName: zod.string().describe("Name of the task to execute"),
+});
+
+export const RunOrchestrationResponse = zod.object({
+  success: zod.boolean(),
+  taskName: zod.string(),
+  completedBy: zod.string().nullish(),
+  logs: zod.array(
+    zod.object({
+      timestamp: zod.string(),
+      level: zod.enum(["info", "success", "error", "warn"]),
+      message: zod.string(),
+      cloud: zod.string().nullish(),
+    }),
+  ),
+  totalAttempts: zod.number(),
+  durationMs: zod.number(),
+});
+
+/**
+ * Returns recent orchestration runs and their results
+ * @summary Get orchestration run history
+ */
+export const GetOrchestrationHistoryResponseItem = zod.object({
+  id: zod.number(),
+  taskName: zod.string(),
+  success: zod.boolean(),
+  completedBy: zod.string().nullish(),
+  totalAttempts: zod.number(),
+  durationMs: zod.number(),
+  createdAt: zod.string(),
+});
+export const GetOrchestrationHistoryResponse = zod.array(
+  GetOrchestrationHistoryResponseItem,
+);
